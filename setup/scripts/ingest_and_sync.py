@@ -126,8 +126,12 @@ def reconcile_closed_events(dry_run: bool = False, publish_new_closed: bool = Tr
             lat = float(coords[1]) if (isinstance(coords, list) and len(coords) >= 2) else "NULL"
             mag = geoms[0].get("magnitudeValue") if geoms else None
             mag_sql = float(mag) if mag is not None else "NULL"
+            rec_id = f"{eid}_{closed_ts}"
             sql_lines.append(
-                f"INSERT INTO eonet_events_stream (event_id, title, category_id, status, first_seen_utc, closed_time_utc, latitude, longitude, magnitude_value, ingested_at_utc) "
+                f"INSERT INTO eonet_events_stream (record_id, event_id, title, category_id, status, event_time_utc, first_seen_utc, closed_time_utc, latitude, longitude, magnitude_value, ingested_at_utc) "
+                f"SELECT '{rec_id}', '{eid}', '{title_sql}', '{cat_id}', 'closed', '{closed_ts}'::timestamptz, '{first_seen}'::timestamptz, '{closed_ts}'::timestamptz, {lat}, {lon}, {mag_sql}, NOW() "
+                f"WHERE NOT EXISTS (SELECT 1 FROM eonet_events_stream WHERE event_id = '{eid}' AND status = 'closed');"
+            ) "
                 f"VALUES ('{eid}', '{title_sql}', '{cat_id}', 'closed', '{first_seen}'::timestamptz, '{closed_ts}'::timestamptz, {lat}, {lon}, {mag_sql}, NOW()) "
                 f"ON CONFLICT (event_id) DO UPDATE SET status = 'closed', closed_time_utc = EXCLUDED.closed_time_utc;"
             )
