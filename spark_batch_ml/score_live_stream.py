@@ -149,7 +149,7 @@ def _score_with_model(model_path: str, events_df, now_utc):
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--champion", type=str, default="v2", choices=["v1", "v2", "v3"], help="Active model written to eonet_predictions")
+    parser.add_argument("--champion", type=str, default="v1", choices=["v1", "v2", "v3"], help="Active model written to eonet_predictions")
     parser.add_argument("--log-deploy", action="store_true", help="Log DEPLOYMENT annotation to Grafana")
     args = parser.parse_args()
 

@@ -41,7 +41,7 @@ spark-submit \
   --driver-memory 1G \
   --executor-memory 1536M \
   --conf spark.executor.memoryOverhead=512M \
-  "$REPO_DIR/spark_batch_ml/score_live_stream.py" --champion v2
+  "$REPO_DIR/spark_batch_ml/score_live_stream.py" --champion v1
 
 banner "STEP 4/5: TimescaleDB Multi-Model Shadow Registry & MLOps Lifecycle Audit"
 echo -e "${YELLOW}>> Prediction Coverage Across Model Versions (eonet_prediction_history):${NC}"
