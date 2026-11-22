@@ -45,7 +45,7 @@ spark-submit \
 
 banner "STEP 4/5: TimescaleDB Multi-Model Shadow Registry & MLOps Lifecycle Audit"
 echo -e "${YELLOW}>> Prediction Coverage Across Model Versions (eonet_prediction_history):${NC}"
-PGPASSWORD=eonet_pass psql -h worker -U eonet_user -d eonet_db -c "
+PGPASSWORD=eonet_pass PAGER=cat psql -h worker -U eonet_user -d eonet_db -c "
 SELECT
   model_version AS \"Model Version\",
   CASE model_version
@@ -62,7 +62,7 @@ ORDER BY model_version;
 "
 
 echo -e "${YELLOW}>> Recent MLOps Lifecycle & Deployment Annotations (eonet_lifecycle_events):${NC}"
-PGPASSWORD=eonet_pass psql -h worker -U eonet_user -d eonet_db -c "
+PGPASSWORD=eonet_pass PAGER=cat psql -h worker -U eonet_user -d eonet_db -c "
 SELECT
   event_time_utc AS \"Timestamp (UTC)\",
   event_type AS \"Event Type\",
