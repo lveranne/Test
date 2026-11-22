@@ -79,6 +79,41 @@ def _list_gz_parquet_files(hdfs_dir: str) -> list[str]:
     return files
 
 
+def _load_timescaledb_stream_df(spark, target_schema):
+    conn = psycopg2.connect(
+        host=TS_HOST, port=TS_PORT, dbname=TS_DB, user=TS_USER, password=TS_PASSWORD
+    )
+    try:
+        with conn.cursor() as cur:
+            cur.execute("""
+                SELECT
+                    event_id,
+                    MAX(NULLIF(BTRIM(category_id), '')) AS category_id,
+                    COALESCE(MAX(LOWER(status)) FILTER (WHERE LOWER(status) = 'closed'), MAX(LOWER(status)), 'open') AS status,
+                    MIN(first_seen_utc) AS first_seen_utc,
+                    AVG(latitude) AS latitude,
+                    AVG(longitude) AS longitude,
+                    MAX(magnitude_value) AS magnitude_value,
+                    AVG(temp_2m_c) AS temp_2m_c,
+                    AVG(humidity_2m_pct) AS humidity_2m_pct,
+                    AVG(wind_10m_ms) AS wind_10m_ms,
+                    AVG(precip_mm_day) AS precip_mm_day
+                FROM eonet_events_stream
+                GROUP BY event_id
+            """)
+            rows = cur.fetchall()
+            cols = [d[0] for d in cur.description]
+    finally:
+        conn.close()
+    if not rows:
+        return None
+    ts_df = spark.createDataFrame(rows, schema=cols)
+    for col_name, field in [(f.name, f.dataType) for f in target_schema.fields]:
+        if col_name in ts_df.columns and str(ts_df.schema[col_name].dataType) != str(field):
+            ts_df = ts_df.withColumn(col_name, F.col(col_name).cast(field))
+    return ts_df
+
+
 def _score_with_model(model_path: str, events_df, now_utc):
     model = PipelineModel.load(model_path)
     scored = (
@@ -136,6 +171,10 @@ def main() -> None:
         df = df_hist.unionByName(df_live, allowMissingColumns=True)
     else:
         df = df_hist
+
+    ts_df = _load_timescaledb_stream_df(spark, df.schema)
+    if ts_df is not None:
+        df = df.unionByName(ts_df, allowMissingColumns=True)
 
     events = (
         df.withColumn("category_id", F.nullif(F.trim(F.col("category_id")), F.lit("")))
