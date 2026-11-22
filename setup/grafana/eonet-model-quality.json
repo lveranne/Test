@@ -1,0 +1,265 @@
+{
+  "id": null,
+  "uid": "eonet-model-quality",
+  "title": "3. NASA EONET \u2014 Model Quality (Duration & Severity)",
+  "editable": true,
+  "style": "dark",
+  "tags": [
+    "nasa-eonet"
+  ],
+  "timezone": "utc",
+  "schemaVersion": 39,
+  "refresh": "",
+  "time": {
+    "from": "now-30d",
+    "to": "now"
+  },
+  "templating": {
+    "list": []
+  },
+  "timepicker": {},
+  "links": [
+    {
+      "title": "All EONET Dashboards",
+      "type": "dashboards",
+      "tags": [
+        "nasa-eonet"
+      ],
+      "asDropdown": false
+    }
+  ],
+  "annotations": {
+    "list": [
+      {
+        "builtIn": 1,
+        "datasource": {
+          "type": "grafana",
+          "uid": "-- Grafana --"
+        },
+        "enable": true,
+        "hide": true,
+        "iconColor": "rgba(0, 211, 255, 1)",
+        "name": "Annotations & Alerts",
+        "type": "dashboard"
+      },
+      {
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "bg4treiy1crnka"
+        },
+        "enable": true,
+        "hide": false,
+        "iconColor": "#3274D9",
+        "name": "Model Retrain",
+        "target": {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "bg4treiy1crnka"
+          },
+          "refId": "Anno",
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT event_time_utc AS time, title, details AS text, tags FROM eonet_lifecycle_events WHERE event_type = 'MODEL_RETRAIN' AND $__timeFilter(event_time_utc) ORDER BY event_time_utc;"
+        },
+        "mappings": {
+          "text": {
+            "source": "field",
+            "value": "text"
+          },
+          "time": {
+            "source": "field",
+            "value": "time"
+          },
+          "title": {
+            "source": "field",
+            "value": "title"
+          },
+          "tags": {
+            "source": "field",
+            "value": "tags"
+          }
+        }
+      },
+      {
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "bg4treiy1crnka"
+        },
+        "enable": true,
+        "hide": false,
+        "iconColor": "#FF9830",
+        "name": "Service Restart",
+        "target": {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "bg4treiy1crnka"
+          },
+          "refId": "Anno",
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT event_time_utc AS time, title, details AS text, tags FROM eonet_lifecycle_events WHERE event_type = 'SERVICE_RESTART' AND $__timeFilter(event_time_utc) ORDER BY event_time_utc;"
+        },
+        "mappings": {
+          "text": {
+            "source": "field",
+            "value": "text"
+          },
+          "time": {
+            "source": "field",
+            "value": "time"
+          },
+          "title": {
+            "source": "field",
+            "value": "title"
+          },
+          "tags": {
+            "source": "field",
+            "value": "tags"
+          }
+        }
+      },
+      {
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "bg4treiy1crnka"
+        },
+        "enable": true,
+        "hide": false,
+        "iconColor": "#B877D9",
+        "name": "Deployment",
+        "target": {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "bg4treiy1crnka"
+          },
+          "refId": "Anno",
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT event_time_utc AS time, title, details AS text, tags FROM eonet_lifecycle_events WHERE event_type = 'DEPLOYMENT' AND $__timeFilter(event_time_utc) ORDER BY event_time_utc;"
+        },
+        "mappings": {
+          "text": {
+            "source": "field",
+            "value": "text"
+          },
+          "time": {
+            "source": "field",
+            "value": "time"
+          },
+          "title": {
+            "source": "field",
+            "value": "title"
+          },
+          "tags": {
+            "source": "field",
+            "value": "tags"
+          }
+        }
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "barchart",
+      "title": "Predicted vs. Actual Duration by Category (Closed Events)",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "bg4treiy1crnka"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 8,
+        "h": 9
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "bg4treiy1crnka"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT p.category_id AS \"Category\",\n                  ROUND(AVG(p.predicted_duration_hr)::numeric, 1) AS \"Predicted Duration (hr)\",\n                  ROUND(AVG(EXTRACT(EPOCH FROM (a.closed_utc - a.start_utc)) / 3600.0)::numeric, 1) AS \"Actual Duration (hr)\"\n                FROM eonet_predictions p\n                JOIN (SELECT event_id, MIN(first_seen_utc) AS start_utc, MAX(closed_time_utc) AS closed_utc\n                      FROM eonet_events_stream WHERE status = 'closed' AND closed_time_utc IS NOT NULL GROUP BY event_id) a\n                  ON p.event_id = a.event_id\n                WHERE EXTRACT(EPOCH FROM (a.closed_utc - a.start_utc)) BETWEEN 1 AND 31536000\n                GROUP BY p.category_id ORDER BY \"Actual Duration (hr)\" DESC;",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      }
+    },
+    {
+      "id": 2,
+      "type": "timeseries",
+      "title": "Rolling 7-Day MAE & RMSE (Hours)",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "bg4treiy1crnka"
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 0,
+        "w": 8,
+        "h": 9
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "bg4treiy1crnka"
+          },
+          "editorMode": "code",
+          "format": "time_series",
+          "rawQuery": true,
+          "rawSql": "WITH eval AS (\n                  SELECT date_trunc('day', a.closed_utc) AS day_utc, p.predicted_duration_hr AS pred_hr,\n                    EXTRACT(EPOCH FROM (a.closed_utc - a.start_utc)) / 3600.0 AS act_hr\n                  FROM eonet_predictions p\n                  JOIN (SELECT event_id, MIN(first_seen_utc) AS start_utc, MAX(closed_time_utc) AS closed_utc\n                        FROM eonet_events_stream WHERE status = 'closed' AND closed_time_utc IS NOT NULL GROUP BY event_id) a\n                    ON p.event_id = a.event_id\n                  WHERE EXTRACT(EPOCH FROM (a.closed_utc - a.start_utc)) BETWEEN 1 AND 31536000\n                )\n                SELECT d.day_utc AS time,\n                  ROUND(AVG(ABS(e.pred_hr - e.act_hr))::numeric, 2) AS \"Rolling 7d MAE (hr)\",\n                  ROUND(SQRT(AVG(POWER(e.pred_hr - e.act_hr, 2)))::numeric, 2) AS \"Rolling 7d RMSE (hr)\"\n                FROM (SELECT DISTINCT day_utc FROM eval) d\n                JOIN eval e ON e.day_utc BETWEEN d.day_utc - INTERVAL '6 days' AND d.day_utc\n                GROUP BY d.day_utc ORDER BY d.day_utc;",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      }
+    },
+    {
+      "id": 3,
+      "type": "timeseries",
+      "title": "Rolling 7-Day Weighted F1-Score (Severity Classifier)",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "bg4treiy1crnka"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 0,
+        "w": 8,
+        "h": 9
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "bg4treiy1crnka"
+          },
+          "editorMode": "code",
+          "format": "time_series",
+          "rawQuery": true,
+          "rawSql": "WITH cls AS (\n                  SELECT date_trunc('day', a.closed_utc) AS day_utc, p.predicted_severity AS pred_cls,\n                    CASE WHEN EXTRACT(EPOCH FROM (a.closed_utc - a.start_utc)) / 3600.0 < 48.0 THEN 0\n                         WHEN EXTRACT(EPOCH FROM (a.closed_utc - a.start_utc)) / 3600.0 <= 168.0 THEN 1 ELSE 2 END AS act_cls\n                  FROM eonet_predictions p\n                  JOIN (SELECT event_id, MIN(first_seen_utc) AS start_utc, MAX(closed_time_utc) AS closed_utc\n                        FROM eonet_events_stream WHERE status = 'closed' AND closed_time_utc IS NOT NULL GROUP BY event_id) a\n                    ON p.event_id = a.event_id\n                  WHERE EXTRACT(EPOCH FROM (a.closed_utc - a.start_utc)) BETWEEN 1 AND 31536000\n                ),\n                per_day_class AS (\n                  SELECT d.day_utc, c.cls_id,\n                    SUM(CASE WHEN x.act_cls = c.cls_id AND x.pred_cls = c.cls_id THEN 1 ELSE 0 END) AS tp,\n                    SUM(CASE WHEN x.act_cls <> c.cls_id AND x.pred_cls = c.cls_id THEN 1 ELSE 0 END) AS fp,\n                    SUM(CASE WHEN x.act_cls = c.cls_id AND x.pred_cls <> c.cls_id THEN 1 ELSE 0 END) AS fn,\n                    SUM(CASE WHEN x.act_cls = c.cls_id THEN 1 ELSE 0 END) AS support\n                  FROM (SELECT DISTINCT day_utc FROM cls) d\n                  CROSS JOIN (VALUES (0), (1), (2)) AS c(cls_id)\n                  JOIN cls x ON x.day_utc BETWEEN d.day_utc - INTERVAL '6 days' AND d.day_utc\n                  GROUP BY d.day_utc, c.cls_id\n                )\n                SELECT day_utc AS time,\n                  ROUND((SUM(support * COALESCE((2.0 * tp) / NULLIF(2.0 * tp + fp + fn, 0), 0.0)) / NULLIF(SUM(support), 0))::numeric, 4) AS \"Rolling 7d Weighted F1\"\n                FROM per_day_class GROUP BY day_utc ORDER BY day_utc;",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "min": 0,
+          "max": 1
+        },
+        "overrides": []
+      }
+    }
+  ]
+}

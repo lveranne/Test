@@ -1,0 +1,276 @@
+{
+  "id": null,
+  "uid": "eonet-pipeline-health",
+  "title": "2. NASA EONET \u2014 Pipeline Health (Kafka & Spark)",
+  "editable": true,
+  "style": "dark",
+  "tags": [
+    "nasa-eonet"
+  ],
+  "timezone": "utc",
+  "schemaVersion": 39,
+  "refresh": "",
+  "time": {
+    "from": "now-24h",
+    "to": "now"
+  },
+  "templating": {
+    "list": []
+  },
+  "timepicker": {},
+  "links": [
+    {
+      "title": "All EONET Dashboards",
+      "type": "dashboards",
+      "tags": [
+        "nasa-eonet"
+      ],
+      "asDropdown": false
+    }
+  ],
+  "annotations": {
+    "list": [
+      {
+        "builtIn": 1,
+        "datasource": {
+          "type": "grafana",
+          "uid": "-- Grafana --"
+        },
+        "enable": true,
+        "hide": true,
+        "iconColor": "rgba(0, 211, 255, 1)",
+        "name": "Annotations & Alerts",
+        "type": "dashboard"
+      },
+      {
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "bg4treiy1crnka"
+        },
+        "enable": true,
+        "hide": false,
+        "iconColor": "#3274D9",
+        "name": "Model Retrain",
+        "target": {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "bg4treiy1crnka"
+          },
+          "refId": "Anno",
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT event_time_utc AS time, title, details AS text, tags FROM eonet_lifecycle_events WHERE event_type = 'MODEL_RETRAIN' AND $__timeFilter(event_time_utc) ORDER BY event_time_utc;"
+        },
+        "mappings": {
+          "text": {
+            "source": "field",
+            "value": "text"
+          },
+          "time": {
+            "source": "field",
+            "value": "time"
+          },
+          "title": {
+            "source": "field",
+            "value": "title"
+          },
+          "tags": {
+            "source": "field",
+            "value": "tags"
+          }
+        }
+      },
+      {
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "bg4treiy1crnka"
+        },
+        "enable": true,
+        "hide": false,
+        "iconColor": "#FF9830",
+        "name": "Service Restart",
+        "target": {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "bg4treiy1crnka"
+          },
+          "refId": "Anno",
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT event_time_utc AS time, title, details AS text, tags FROM eonet_lifecycle_events WHERE event_type = 'SERVICE_RESTART' AND $__timeFilter(event_time_utc) ORDER BY event_time_utc;"
+        },
+        "mappings": {
+          "text": {
+            "source": "field",
+            "value": "text"
+          },
+          "time": {
+            "source": "field",
+            "value": "time"
+          },
+          "title": {
+            "source": "field",
+            "value": "title"
+          },
+          "tags": {
+            "source": "field",
+            "value": "tags"
+          }
+        }
+      },
+      {
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "bg4treiy1crnka"
+        },
+        "enable": true,
+        "hide": false,
+        "iconColor": "#B877D9",
+        "name": "Deployment",
+        "target": {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "bg4treiy1crnka"
+          },
+          "refId": "Anno",
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT event_time_utc AS time, title, details AS text, tags FROM eonet_lifecycle_events WHERE event_type = 'DEPLOYMENT' AND $__timeFilter(event_time_utc) ORDER BY event_time_utc;"
+        },
+        "mappings": {
+          "text": {
+            "source": "field",
+            "value": "text"
+          },
+          "time": {
+            "source": "field",
+            "value": "time"
+          },
+          "title": {
+            "source": "field",
+            "value": "title"
+          },
+          "tags": {
+            "source": "field",
+            "value": "tags"
+          }
+        }
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "timeseries",
+      "title": "Kafka Input vs. Spark Processed Rows/sec",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "bg4treiy1crnka"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 10,
+        "h": 9
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "bg4treiy1crnka"
+          },
+          "editorMode": "code",
+          "format": "time_series",
+          "rawQuery": true,
+          "rawSql": "SELECT time_bucket('5 minutes', batch_time_utc) AS time,\n                  AVG(input_rows_per_sec) AS \"Kafka Input Rows/sec\",\n                  AVG(processed_rows_per_sec) AS \"Spark Processed Rows/sec\"\n                FROM eonet_stream_metrics WHERE $__timeFilter(batch_time_utc) GROUP BY 1 ORDER BY 1;",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      }
+    },
+    {
+      "id": 2,
+      "type": "timeseries",
+      "title": "Micro-Batch Duration (ms) & Watermark Delay (sec)",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "bg4treiy1crnka"
+      },
+      "gridPos": {
+        "x": 10,
+        "y": 0,
+        "w": 10,
+        "h": 9
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "bg4treiy1crnka"
+          },
+          "editorMode": "code",
+          "format": "time_series",
+          "rawQuery": true,
+          "rawSql": "SELECT time_bucket('5 minutes', batch_time_utc) AS time,\n                  AVG(batch_duration_ms) AS \"Batch Duration (ms)\",\n                  AVG(watermark_delay_sec) AS \"Watermark Delay (sec)\"\n                FROM eonet_stream_metrics WHERE $__timeFilter(batch_time_utc) GROUP BY 1 ORDER BY 1;",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      }
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Deduplicated / Raw Event Ratio",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "bg4treiy1crnka"
+      },
+      "gridPos": {
+        "x": 20,
+        "y": 0,
+        "w": 4,
+        "h": 9
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "bg4treiy1crnka"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT ROUND(COUNT(DISTINCT record_id)::numeric / NULLIF(COUNT(*), 0), 4) AS \"Unique Ratio\" FROM eonet_events_stream;",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "green",
+                "value": 0.99
+              }
+            ]
+          }
+        },
+        "overrides": []
+      }
+    }
+  ]
+}

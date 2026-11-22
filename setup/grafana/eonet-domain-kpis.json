@@ -1,0 +1,843 @@
+{
+  "id": null,
+  "uid": "eonet-domain-kpis",
+  "title": "1. NASA EONET \u2014 Domain KPIs & Lifecycle Forecast",
+  "editable": true,
+  "style": "dark",
+  "tags": [
+    "nasa-eonet"
+  ],
+  "timezone": "utc",
+  "schemaVersion": 39,
+  "refresh": "",
+  "time": {
+    "from": "now-7d",
+    "to": "now"
+  },
+  "templating": {
+    "list": []
+  },
+  "timepicker": {},
+  "links": [],
+  "annotations": {
+    "list": [
+      {
+        "builtIn": 1,
+        "datasource": {
+          "type": "grafana",
+          "uid": "-- Grafana --"
+        },
+        "enable": true,
+        "hide": true,
+        "iconColor": "rgba(0, 211, 255, 1)",
+        "name": "Annotations & Alerts",
+        "type": "dashboard"
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Tier 2 Open Alerts",
+      "description": "Active high-severity hazards (predicted duration > 7 days).",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "bg4treiy1crnka"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 4,
+        "h": 7
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "bg4treiy1crnka"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT COUNT(*) AS \"Tier 2 Alerts\" FROM eonet_predictions WHERE status = 'open' AND predicted_severity = 2;",
+          "refId": "A"
+        }
+      ],
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 1
+              },
+              {
+                "color": "red",
+                "value": 10
+              }
+            ]
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 4,
+      "type": "piechart",
+      "title": "Active Hazards by Category",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "bg4treiy1crnka"
+      },
+      "gridPos": {
+        "x": 4,
+        "y": 0,
+        "w": 7,
+        "h": 7
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "bg4treiy1crnka"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT category_id AS \"Category\", COUNT(DISTINCT event_id) AS \"Active Events\"\n                FROM eonet_events_stream\n                WHERE status = 'open'\n                GROUP BY category_id\n                ORDER BY \"Active Events\" DESC;",
+          "refId": "A"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "partitionByValues",
+          "options": {
+            "fields": [
+              "Category"
+            ],
+            "keepFields": false
+          }
+        }
+      ],
+      "options": {
+        "pieType": "donut",
+        "displayLabels": [
+          "percent"
+        ],
+        "legend": {
+          "displayMode": "list",
+          "placement": "right",
+          "showLegend": true,
+          "values": [
+            "value",
+            "percent"
+          ]
+        },
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "wildfires"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#FF9830"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "seaLakeIce"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#5794F2"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "severeStorms"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#B877D9"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "volcanoes"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#F2495C"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "floods"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#37872D"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 2,
+      "type": "table",
+      "title": "Active Hazards, Remaining Duration & Peak Weather",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "bg4treiy1crnka"
+      },
+      "gridPos": {
+        "x": 11,
+        "y": 0,
+        "w": 13,
+        "h": 7
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "bg4treiy1crnka"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT p.category_id AS \"Category\",\n                  COUNT(DISTINCT p.event_id) AS \"Open\",\n                  ROUND(AVG(GREATEST(1.0, p.predicted_duration_hr - EXTRACT(EPOCH FROM (NOW() - e.first_seen_utc))/3600.0))::numeric, 1) AS \"Avg Rem. (hr)\",\n                  ROUND(MAX(e.temp_2m_c)::numeric, 1) AS \"Max Temp (\u00b0C)\",\n                  ROUND(MAX(e.wind_10m_ms)::numeric, 1) AS \"Max Wind (m/s)\",\n                  ROUND(MAX(e.precip_mm_day)::numeric, 1) AS \"Max Precip (mm)\"\n                FROM eonet_predictions p\n                JOIN eonet_events_stream e ON p.event_id = e.event_id\n                WHERE p.status = 'open'\n                GROUP BY p.category_id\n                ORDER BY \"Open\" DESC;",
+          "refId": "A"
+        }
+      ],
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Category"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "wildfires": {
+                        "color": "#FF9830",
+                        "index": 0
+                      }
+                    }
+                  },
+                  {
+                    "type": "value",
+                    "options": {
+                      "seaLakeIce": {
+                        "color": "#5794F2",
+                        "index": 1
+                      }
+                    }
+                  },
+                  {
+                    "type": "value",
+                    "options": {
+                      "severeStorms": {
+                        "color": "#B877D9",
+                        "index": 2
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 5,
+      "type": "geomap",
+      "title": "Global Hazard Map \u2014 Predicted Severity Tier & Weather Intensity",
+      "description": "Marker color indicates Predicted Severity (0=Low, 1=Moderate, 2=High); marker size reflects composite weather & duration intensity.",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "bg4treiy1crnka"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 7,
+        "w": 24,
+        "h": 11
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "bg4treiy1crnka"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "WITH latest_pos AS (\n                  SELECT DISTINCT ON (event_id)\n                    event_id,\n                    title,\n                    category_id,\n                    status,\n                    latitude::double precision AS latitude,\n                    longitude::double precision AS longitude,\n                    COALESCE(temp_2m_c, 0) AS temp_c,\n                    COALESCE(wind_10m_ms, 0) AS wind_ms,\n                    COALESCE(precip_mm_day, 0) AS precip_mm\n                  FROM eonet_events_stream\n                  WHERE latitude IS NOT NULL AND longitude IS NOT NULL\n                  ORDER BY event_id, ingested_at_utc DESC\n                )\n                SELECT\n                  l.event_id AS \"Event ID\",\n                  l.title AS \"Hazard Title\",\n                  l.category_id AS \"Category\",\n                  UPPER(l.status) AS \"Status\",\n                  l.latitude,\n                  l.longitude,\n                  p.predicted_severity AS \"Severity Tier\",\n                  ROUND((p.predicted_severity * 10.0 + LEAST(l.wind_ms, 30.0) / 3.0 + GREATEST(l.temp_c, 0.0) / 10.0)::numeric, 1) AS \"Intensity Index\",\n                  ROUND(p.predicted_duration_hr::numeric, 1) AS \"Pred. Duration (hr)\",\n                  ROUND(l.temp_c::numeric, 1) AS \"Temp (\u00b0C)\",\n                  ROUND(l.wind_ms::numeric, 1) AS \"Wind (m/s)\"\n                FROM latest_pos l\n                JOIN eonet_predictions p ON l.event_id = p.event_id\n                WHERE l.status = 'open'\n                ORDER BY p.predicted_severity DESC, \"Intensity Index\" DESC;",
+          "refId": "A"
+        }
+      ],
+      "options": {
+        "view": {
+          "id": "zero",
+          "lat": 15,
+          "lon": 0,
+          "zoom": 2
+        },
+        "controls": {
+          "showZoom": true,
+          "mouseWheelZoom": true,
+          "showAttribution": false,
+          "showScale": true,
+          "showMeasure": false,
+          "showDebug": false
+        },
+        "basemap": {
+          "type": "geojson",
+          "name": "World Countries",
+          "config": {
+            "src": "public/gazetteer/countries.geojson",
+            "style": {
+              "color": {
+                "fixed": "#384152"
+              },
+              "opacity": 0.45,
+              "strokeWidth": 1,
+              "strokeColor": {
+                "fixed": "#6E7A8A"
+              }
+            }
+          }
+        },
+        "layers": [
+          {
+            "type": "markers",
+            "name": "Active Hazard Severity",
+            "location": {
+              "mode": "coords",
+              "latitude": "latitude",
+              "longitude": "longitude"
+            },
+            "config": {
+              "style": {
+                "size": {
+                  "field": "Intensity Index",
+                  "fixed": 8,
+                  "min": 6,
+                  "max": 22
+                },
+                "color": {
+                  "field": "Severity Tier",
+                  "fixed": "#FF9830"
+                },
+                "opacity": 0.85,
+                "strokeWidth": 1.5,
+                "strokeColor": "#FFFFFF",
+                "symbol": {
+                  "mode": "fixed",
+                  "fixed": "img/icons/marker/circle.svg"
+                }
+              },
+              "showLegend": true
+            },
+            "tooltip": true
+          }
+        ],
+        "tooltip": {
+          "mode": "details"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Severity Tier"
+            },
+            "properties": [
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "#73BF69",
+                      "value": null
+                    },
+                    {
+                      "color": "#FF9830",
+                      "value": 1
+                    },
+                    {
+                      "color": "#F2495C",
+                      "value": 2
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "0": {
+                        "text": "0 \u2014 Low",
+                        "color": "#73BF69",
+                        "index": 0
+                      }
+                    }
+                  },
+                  {
+                    "type": "value",
+                    "options": {
+                      "1": {
+                        "text": "1 \u2014 Moderate",
+                        "color": "#FF9830",
+                        "index": 1
+                      }
+                    }
+                  },
+                  {
+                    "type": "value",
+                    "options": {
+                      "2": {
+                        "text": "2 \u2014 High (Tier 2)",
+                        "color": "#F2495C",
+                        "index": 2
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 3,
+      "type": "table",
+      "title": "Event Lifecycle Forecast: Open Date, Predicted Close vs. Actual Close",
+      "description": "Compares model predicted close timestamp against actual observed close timestamp.",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "bg4treiy1crnka"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 18,
+        "w": 24,
+        "h": 12
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "bg4treiy1crnka"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "WITH lifecycle AS (\n                  SELECT event_id,\n                    MAX(title) AS title,\n                    MAX(category_id) AS category_id,\n                    (ARRAY_AGG(status ORDER BY ingested_at_utc DESC))[1] AS current_status,\n                    MIN(first_seen_utc) AS opened_utc,\n                    MAX(closed_time_utc) AS actual_close_utc\n                  FROM eonet_events_stream\n                  GROUP BY event_id\n                )\n                SELECT\n                  l.event_id AS \"Event ID\",\n                  l.title AS \"Hazard Title\",\n                  l.category_id AS \"Category\",\n                  UPPER(l.current_status) AS \"Status\",\n                  l.opened_utc AS \"Opened (UTC)\",\n                  ROUND(p.predicted_duration_hr::numeric, 1) AS \"Pred. Duration (hr)\",\n                  (l.opened_utc + (p.predicted_duration_hr * INTERVAL '1 hour')) AS \"Predicted Close (UTC)\",\n                  l.actual_close_utc AS \"Actual Close (UTC)\",\n                  CASE\n                    WHEN l.actual_close_utc IS NOT NULL THEN\n                      ROUND((EXTRACT(EPOCH FROM (l.actual_close_utc - (l.opened_utc + (p.predicted_duration_hr * INTERVAL '1 hour')))) / 3600.0)::numeric, 2)\n                    ELSE NULL\n                  END AS \"Error (hr)\"\n                FROM lifecycle l\n                JOIN eonet_predictions p ON l.event_id = p.event_id\n                ORDER BY CASE WHEN l.current_status = 'open' THEN 0 ELSE 1 END, l.opened_utc DESC\n                LIMIT 100;",
+          "refId": "A"
+        }
+      ],
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "enablePagination": true,
+        "footer": {
+          "show": false,
+          "countRows": false,
+          "reducer": [
+            "sum"
+          ],
+          "fields": ""
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "inspect": false,
+            "filterable": true
+          },
+          "mappings": [
+            {
+              "type": "special",
+              "options": {
+                "match": "null",
+                "result": {
+                  "text": "-"
+                }
+              }
+            }
+          ]
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Event ID"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 125
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Hazard Title"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 240
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "auto",
+                  "wrapText": true
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Category"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 125
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "wildfires": {
+                        "color": "#FF9830",
+                        "index": 0
+                      }
+                    }
+                  },
+                  {
+                    "type": "value",
+                    "options": {
+                      "severeStorms": {
+                        "color": "#B877D9",
+                        "index": 1
+                      }
+                    }
+                  },
+                  {
+                    "type": "value",
+                    "options": {
+                      "seaLakeIce": {
+                        "color": "#5794F2",
+                        "index": 2
+                      }
+                    }
+                  },
+                  {
+                    "type": "value",
+                    "options": {
+                      "volcanoes": {
+                        "color": "#F2495C",
+                        "index": 3
+                      }
+                    }
+                  },
+                  {
+                    "type": "value",
+                    "options": {
+                      "floods": {
+                        "color": "#73BF69",
+                        "index": 4
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Status"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 95
+              },
+              {
+                "id": "custom.align",
+                "value": "center"
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "basic"
+                }
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "OPEN": {
+                        "color": "green",
+                        "index": 0
+                      }
+                    }
+                  },
+                  {
+                    "type": "value",
+                    "options": {
+                      "CLOSED": {
+                        "color": "blue",
+                        "index": 1
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Opened (UTC)"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 165
+              },
+              {
+                "id": "unit",
+                "value": "time:YYYY-MM-DD HH:mm"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Pred. Duration (hr)"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 145
+              },
+              {
+                "id": "custom.align",
+                "value": "right"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Predicted Close (UTC)"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 175
+              },
+              {
+                "id": "unit",
+                "value": "time:YYYY-MM-DD HH:mm"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Actual Close (UTC)"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 165
+              },
+              {
+                "id": "unit",
+                "value": "time:YYYY-MM-DD HH:mm"
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "special",
+                    "options": {
+                      "match": "null",
+                      "result": {
+                        "text": "-"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Error (hr)"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 110
+              },
+              {
+                "id": "custom.align",
+                "value": "right"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "green",
+                      "value": null
+                    },
+                    {
+                      "color": "text",
+                      "value": 0
+                    },
+                    {
+                      "color": "red",
+                      "value": 0.01
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "special",
+                    "options": {
+                      "match": "null",
+                      "result": {
+                        "text": "-"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}
