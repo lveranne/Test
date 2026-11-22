@@ -145,23 +145,27 @@ def print_comparison_report(event_ids: list[str]) -> None:
         END::numeric, 1
       ) AS actual_hr,
       ROUND(COALESCE(v1.predicted_duration_hr, p.predicted_duration_hr)::numeric, 1) AS v1_hr,
-      ROUND(v2.predicted_duration_hr::numeric, 1) AS v2_hr
+      ROUND(v2.predicted_duration_hr::numeric, 1) AS v2_hr,
+      ROUND(v3.predicted_duration_hr::numeric, 1) AS v3_hr
     FROM ev e
     LEFT JOIN eonet_predictions p ON e.event_id = p.event_id
     LEFT JOIN eonet_prediction_history v1 ON e.event_id = v1.event_id AND v1.model_version = 'v1'
     LEFT JOIN eonet_prediction_history v2 ON e.event_id = v2.event_id AND v2.model_version = 'v2'
+    LEFT JOIN eonet_prediction_history v3 ON e.event_id = v3.event_id AND v3.model_version = 'v3'
     ORDER BY e.closed_utc DESC;
     """
     rows = run_remote_psql(query)
     if not rows:
         return
-    print("\n=== Realized Duration vs. Model Predictions (v1 Champion vs. v2 Challenger) ===")
+    print("\n=== Realized Duration vs. Model Predictions (v1 vs. v2 Champion vs. v3 XGBoost Challenger) ===")
     for line in rows.splitlines():
-        eid, cat, title, opened, closed, actual, v1, v2 = line.split("|")
+        eid, cat, title, opened, closed, actual, v1, v2, v3 = line.split("|")
         winner = "TIE"
-        if actual and v1 and v2:
-            e1, e2 = abs(float(actual) - float(v1)), abs(float(actual) - float(v2))
-            winner = "v2 Better" if e2 < e1 else ("v1 Better" if e1 < e2 else "Tie")
+        if actual:
+            act = float(actual)
+            errs = {k: abs(act - float(val)) for k, val in [("v1", v1), ("v2 (Champion)", v2), ("v3 (XGBoost)", v3)] if val}
+            if errs:
+                winner = f"{min(errs, key=errs.get)} Best"
         print(
             f"  {eid} [{cat}] {title[:40]}\n"
             f"    Opened: {opened} | Closed: {closed} | Actual: {actual}h\n"
