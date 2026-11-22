@@ -114,7 +114,7 @@ def _score_with_model(model_path: str, events_df, now_utc):
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--champion", type=str, default="v1", choices=["v1", "v2"], help="Active model written to eonet_predictions")
+    parser.add_argument("--champion", type=str, default="v2", choices=["v1", "v2", "v3"], help="Active model written to eonet_predictions")
     parser.add_argument("--log-deploy", action="store_true", help="Log DEPLOYMENT annotation to Grafana")
     args = parser.parse_args()
 
@@ -174,11 +174,13 @@ def main() -> None:
     # Shadow-score every event with BOTH v1 and v2 so all future events have full comparison history
     scored_v1, rows_v1 = _score_with_model("hdfs://master:9000/models/eonet/duration_pipeline_v1", events, now_utc)
     scored_v2, rows_v2 = _score_with_model("hdfs://master:9000/models/eonet/duration_pipeline_v2", events, now_utc)
+    scored_v3, rows_v3 = _score_with_model("hdfs://master:9000/models/eonet/duration_pipeline_v3", events, now_utc)
 
     upsert_predictions(rows_v1, "v1", update_live_table=(args.champion == "v1"))
     upsert_predictions(rows_v2, "v2", update_live_table=(args.champion == "v2"))
+    upsert_predictions(rows_v3, "v3", update_live_table=(args.champion == "v3"))
 
-    champion_df = scored_v1 if args.champion == "v1" else scored_v2
+    champion_df = {"v1": scored_v1, "v2": scored_v2, "v3": scored_v3}[args.champion]
     champion_df.write.mode("overwrite").parquet("hdfs://master:9000/datalake/curated/eonet_features")
 
     if args.log_deploy:
@@ -187,8 +189,8 @@ def main() -> None:
             "/home/ubuntu/Bigdata-NASA-Eonet-Pipeline/setup/scripts/log_lifecycle_event.py",
             "--type", "DEPLOYMENT",
             "--component", f"Champion-{args.champion}",
-            "--title", f"Active Champion Retained: {args.champion} (Shadow Scoring v1+v2)",
-            "--details", f"Shadow-scored {len(rows_v1)} events across v1 & v2; production={args.champion}",
+            "--title", f"Active Champion: {args.champion} (Shadow Scoring v1+v2+v3)",
+            "--details", f"Shadow-scored {len(rows_v1)} events across v1, v2 & v3; production={args.champion}",
             "--tags", f"deployment,{args.champion},champion"
         ], check=False)
 
