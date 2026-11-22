@@ -66,8 +66,8 @@ PGPASSWORD=eonet_pass PAGER=cat psql -h worker -U eonet_user -d eonet_db -c "
 SELECT
   event_time_utc AS \"Timestamp (UTC)\",
   event_type AS \"Event Type\",
-  model_version AS \"Model\",
-  LEFT(details, 72) AS \"Summary\"
+  component AS \"Component\",
+  LEFT(title, 58) AS \"Title\"
 FROM eonet_lifecycle_events
 ORDER BY event_time_utc DESC
 LIMIT 5;
