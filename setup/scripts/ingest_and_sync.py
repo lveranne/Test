@@ -1,15 +1,14 @@
-import os
 #!/home/ubuntu/Bigdata-NASA-Eonet-Pipeline/venv/bin/python
 """
 Unified EONET Stream Ingestion & Closure Reconciliation:
-1. Fetches OPEN events from NASA EONET v3 and publishes them to Kafka
-   ('nasa-eonet-raw') for Spark Structured Streaming prediction.
-2. Checks previously tracked OPEN events in TimescaleDB (worker:eonet_db)
-   against NASA EONET v3 and updates closed_time_utc for closed events.
-3. Reports realized duration vs. v1 (Champion) and v2 (Challenger) predictions.
+1. Fetches OPEN events and recently CLOSED events (last 7 days) from NASA EONET v3
+   and publishes new/updated records to Kafka ('nasa-eonet-raw').
+2. Reconciles tracked OPEN events and newly closed hazards in TimescaleDB (worker:eonet_db).
+3. Reports realized duration vs. v1 (Baseline), v2 (Champion), and v3 (XGBoost Challenger).
 """
 import argparse
 import json
+import os
 import re
 import subprocess
 import urllib.error
@@ -19,8 +18,6 @@ from kafka import KafkaProducer
 
 KAFKA_BROKER = "master:9092"
 KAFKA_TOPIC = "nasa-eonet-raw"
-WORKER_HOST = "ubuntu@worker"
-DB_NAME = "eonet_db"
 EONET_BASE = "https://eonet.gsfc.nasa.gov/api/v3/events"
 
 SAFE_ID_RE = re.compile(r"^[A-Za-z0-9_-]+$")
@@ -28,29 +25,9 @@ SAFE_TS_RE = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z$")
 
 
 def fetch_json(url: str, timeout: int = 15) -> dict:
-    req = urllib.request.Request(url, headers={"User-Agent": "EONET-Unified-Sync/1.0"})
+    req = urllib.request.Request(url, headers={"User-Agent": "EONET-Unified-Sync/1.1"})
     with urllib.request.urlopen(req, timeout=timeout) as resp:
         return json.loads(resp.read().decode("utf-8"))
-
-
-def ingest_open_events_to_kafka() -> int:
-    data = fetch_json(f"{EONET_BASE}?status=open&limit=500")
-    events = data.get("events", [])
-    if not events:
-        return 0
-
-    producer = KafkaProducer(
-        bootstrap_servers=[KAFKA_BROKER],
-        value_serializer=lambda v: json.dumps(v).encode("utf-8"),
-        key_serializer=lambda k: k.encode("utf-8") if k else None,
-    )
-    ingested_ts = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-    for ev in events:
-        ev["ingested_at_utc"] = ingested_ts
-        producer.send(KAFKA_TOPIC, key=ev.get("id"), value=ev)
-    producer.flush()
-    producer.close()
-    return len(events)
 
 
 def run_remote_psql(sql: str) -> str:
@@ -66,24 +43,54 @@ def run_remote_psql(sql: str) -> str:
     return res.stdout.strip()
 
 
-def reconcile_closed_events(dry_run: bool = False) -> tuple[int, list]:
-    out = run_remote_psql("SELECT DISTINCT event_id FROM eonet_predictions WHERE LOWER(status) = 'open';")
-    open_ids = {line.strip() for line in out.splitlines() if SAFE_ID_RE.match(line.strip())}
-    if not open_ids:
-        return 0, []
+def publish_events_to_kafka(events: list[dict]) -> int:
+    if not events:
+        return 0
+    producer = KafkaProducer(
+        bootstrap_servers=[KAFKA_BROKER],
+        value_serializer=lambda v: json.dumps(v).encode("utf-8"),
+        key_serializer=lambda k: k.encode("utf-8") if k else None,
+    )
+    ingested_ts = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    for ev in events:
+        ev["ingested_at_utc"] = ingested_ts
+        producer.send(KAFKA_TOPIC, key=ev.get("id"), value=ev)
+    producer.flush()
+    producer.close()
+    return len(events)
+
+
+def ingest_open_events_to_kafka() -> int:
+    data = fetch_json(f"{EONET_BASE}?status=open&limit=500")
+    return publish_events_to_kafka(data.get("events", []))
+
+
+def reconcile_closed_events(dry_run: bool = False, publish_new_closed: bool = True) -> tuple[int, list]:
+    out_open = run_remote_psql("SELECT DISTINCT event_id FROM eonet_predictions WHERE LOWER(status) = 'open';")
+    open_ids = {line.strip() for line in out_open.splitlines() if SAFE_ID_RE.match(line.strip())}
+
+    out_closed = run_remote_psql("SELECT DISTINCT event_id FROM eonet_events_stream WHERE closed_time_utc IS NOT NULL;")
+    already_closed_ids = {line.strip() for line in out_closed.splitlines() if SAFE_ID_RE.match(line.strip())}
 
     closed_map = {}
+    new_closed_payloads = []
 
-    # Bulk check the 300 most recently closed events upstream
-    try:
-        bulk = fetch_json(f"{EONET_BASE}?status=closed&limit=300")
-        for ev in bulk.get("events", []):
-            eid = ev.get("id", "")
-            closed_ts = ev.get("closed")
-            if eid in open_ids and closed_ts and SAFE_TS_RE.match(closed_ts):
-                closed_map[eid] = closed_ts
-    except Exception as exc:
-        print(f"[WARN] Bulk closed fetch failed: {exc}")
+    # Bulk fetch closed events from the past 7 days + top 300 recently closed upstream
+    for query_url in (f"{EONET_BASE}?status=closed&days=7&limit=100", f"{EONET_BASE}?status=closed&limit=300"):
+        try:
+            bulk = fetch_json(query_url)
+            for ev in bulk.get("events", []):
+                eid = ev.get("id", "")
+                closed_ts = ev.get("closed")
+                if not (SAFE_ID_RE.match(eid) and closed_ts and SAFE_TS_RE.match(closed_ts)):
+                    continue
+                if eid in open_ids:
+                    closed_map[eid] = closed_ts
+                elif "days=7" in query_url and eid not in already_closed_ids and eid not in closed_map:
+                    closed_map[eid] = closed_ts
+                    new_closed_payloads.append(ev)
+        except Exception as exc:
+            print(f"[WARN] Bulk closed fetch failed ({query_url}): {exc}")
 
     # Individually verify any remaining tracked open events
     for eid in sorted(open_ids - set(closed_map.keys())):
@@ -102,7 +109,29 @@ def reconcile_closed_events(dry_run: bool = False) -> tuple[int, list]:
         return len(open_ids), []
 
     if not dry_run:
+        if publish_new_closed and new_closed_payloads:
+            publish_events_to_kafka(new_closed_payloads)
+
         sql_lines = ["BEGIN;"]
+        for ev in new_closed_payloads:
+            eid = ev["id"]
+            closed_ts = ev["closed"]
+            title_sql = (ev.get("title") or eid).replace("'", "''")
+            cats = ev.get("categories") or []
+            cat_id = (cats[0].get("id") if cats else "unknown").replace("'", "''")
+            geoms = ev.get("geometry") or []
+            first_seen = geoms[0].get("date") if (geoms and SAFE_TS_RE.match(geoms[0].get("date", ""))) else closed_ts
+            coords = geoms[0].get("coordinates") if geoms else None
+            lon = float(coords[0]) if (isinstance(coords, list) and len(coords) >= 2) else "NULL"
+            lat = float(coords[1]) if (isinstance(coords, list) and len(coords) >= 2) else "NULL"
+            mag = geoms[0].get("magnitudeValue") if geoms else None
+            mag_sql = float(mag) if mag is not None else "NULL"
+            sql_lines.append(
+                f"INSERT INTO eonet_events_stream (event_id, title, category_id, status, first_seen_utc, closed_time_utc, latitude, longitude, magnitude_value, ingested_at_utc) "
+                f"VALUES ('{eid}', '{title_sql}', '{cat_id}', 'closed', '{first_seen}'::timestamptz, '{closed_ts}'::timestamptz, {lat}, {lon}, {mag_sql}, NOW()) "
+                f"ON CONFLICT (event_id) DO UPDATE SET status = 'closed', closed_time_utc = EXCLUDED.closed_time_utc;"
+            )
+
         for eid, closed_ts in closed_map.items():
             sql_lines.append(
                 f"UPDATE eonet_predictions SET status = 'closed', scored_at_utc = NOW() "
@@ -148,9 +177,9 @@ def print_comparison_report(event_ids: list[str]) -> None:
           ELSE GREATEST(EXTRACT(EPOCH FROM (e.closed_utc - e.opened_utc)) / 3600.0, 1.0)
         END::numeric, 1
       ) AS actual_hr,
-      ROUND(COALESCE(v1.predicted_duration_hr, p.predicted_duration_hr)::numeric, 1) AS v1_hr,
-      ROUND(v2.predicted_duration_hr::numeric, 1) AS v2_hr,
-      ROUND(v3.predicted_duration_hr::numeric, 1) AS v3_hr
+      COALESCE(ROUND(COALESCE(v1.predicted_duration_hr, p.predicted_duration_hr)::numeric, 1)::text, ''),
+      COALESCE(ROUND(v2.predicted_duration_hr::numeric, 1)::text, ''),
+      COALESCE(ROUND(v3.predicted_duration_hr::numeric, 1)::text, '')
     FROM ev e
     LEFT JOIN eonet_predictions p ON e.event_id = p.event_id
     LEFT JOIN eonet_prediction_history v1 ON e.event_id = v1.event_id AND v1.model_version = 'v1'
@@ -164,16 +193,16 @@ def print_comparison_report(event_ids: list[str]) -> None:
     print("\n=== Realized Duration vs. Model Predictions (v1 vs. v2 Champion vs. v3 XGBoost Challenger) ===")
     for line in rows.splitlines():
         eid, cat, title, opened, closed, actual, v1, v2, v3 = line.split("|")
-        winner = "TIE"
+        winner = "Pending ML Score (Step 3)"
         if actual:
             act = float(actual)
             errs = {k: abs(act - float(val)) for k, val in [("v1", v1), ("v2 (Champion)", v2), ("v3 (XGBoost)", v3)] if val}
             if errs:
                 winner = f"{min(errs, key=errs.get)} Best"
         print(
-            f"  {eid} [{cat}] {title[:40]}\n"
+            f"  {eid} [{cat}] {title[:42]}\n"
             f"    Opened: {opened} | Closed: {closed} | Actual: {actual}h\n"
-            f"    v1 Pred: {v1}h | v2 Pred: {v2}h -> Winner: {winner}"
+            f"    v1: {v1 or 'N/A'}h | v2 (Champ): {v2 or 'N/A'}h | v3 (XGB): {v3 or 'N/A'}h -> {winner}"
         )
 
 
@@ -185,15 +214,17 @@ def main() -> None:
 
     now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     sent_count = 0 if (args.dry_run or args.reconcile_only) else ingest_open_events_to_kafka()
-    checked_count, synced = reconcile_closed_events(dry_run=args.dry_run)
+    checked_count, synced = reconcile_closed_events(dry_run=args.dry_run, publish_new_closed=not args.reconcile_only)
 
     prefix = "[DRY-RUN] " if args.dry_run else ""
     print(f"{prefix}[{now}] Published {sent_count} open events to Kafka '{KAFKA_TOPIC}' | Checked {checked_count} tracked open events | Synced {len(synced)} newly closed events.")
-    for eid, ts in synced:
+    for eid, ts in synced[:15]:
         print(f"  -> {eid} closed at {ts}")
+    if len(synced) > 15:
+        print(f"  ... and {len(synced) - 15} more closed events.")
 
     if synced and not args.dry_run:
-        print_comparison_report([eid for eid, _ in synced])
+        print_comparison_report([eid for eid, _ in synced[:15]])
 
 
 if __name__ == "__main__":
