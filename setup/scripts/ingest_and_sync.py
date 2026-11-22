@@ -1,3 +1,4 @@
+import os
 #!/home/ubuntu/Bigdata-NASA-Eonet-Pipeline/venv/bin/python
 """
 Unified EONET Stream Ingestion & Closure Reconciliation:
@@ -53,13 +54,16 @@ def ingest_open_events_to_kafka() -> int:
 
 
 def run_remote_psql(sql: str) -> str:
+    env = {**os.environ, "PGPASSWORD": os.environ.get("PGPASSWORD", "eonet_pass")}
     res = subprocess.run(
-        ["ssh", "-o", "BatchMode=yes", WORKER_HOST, f"sudo -n -u postgres psql -At -F '|' -v ON_ERROR_STOP=1 -d {DB_NAME}"],
-        input=sql.encode("utf-8"),
+        ["psql", "-h", "worker", "-U", "eonet_user", "-At", "-F", "|", "-v", "ON_ERROR_STOP=1", "-d", "eonet_db"],
+        input=sql,
+        text=True,
         capture_output=True,
+        env=env,
         check=True,
     )
-    return res.stdout.decode("utf-8").strip()
+    return res.stdout.strip()
 
 
 def reconcile_closed_events(dry_run: bool = False) -> tuple[int, list]:
