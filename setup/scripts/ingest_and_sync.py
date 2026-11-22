@@ -25,7 +25,7 @@ SAFE_TS_RE = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z$")
 
 
 def fetch_json(url: str, timeout: int = 15) -> dict:
-    req = urllib.request.Request(url, headers={"User-Agent": "EONET-Unified-Sync/1.1"})
+    req = urllib.request.Request(url, headers={"User-Agent": "EONET-Unified-Sync/1.2"})
     with urllib.request.urlopen(req, timeout=timeout) as resp:
         return json.loads(resp.read().decode("utf-8"))
 
@@ -38,8 +38,9 @@ def run_remote_psql(sql: str) -> str:
         text=True,
         capture_output=True,
         env=env,
-        check=True,
     )
+    if res.returncode != 0:
+        raise RuntimeError(f"psql failed (rc={res.returncode}): {res.stderr.strip()}")
     return res.stdout.strip()
 
 
@@ -75,7 +76,6 @@ def reconcile_closed_events(dry_run: bool = False, publish_new_closed: bool = Tr
     closed_map = {}
     new_closed_payloads = []
 
-    # Bulk fetch closed events from the past 7 days + top 300 recently closed upstream
     for query_url in (f"{EONET_BASE}?status=closed&days=7&limit=100", f"{EONET_BASE}?status=closed&limit=300"):
         try:
             bulk = fetch_json(query_url)
@@ -92,7 +92,6 @@ def reconcile_closed_events(dry_run: bool = False, publish_new_closed: bool = Tr
         except Exception as exc:
             print(f"[WARN] Bulk closed fetch failed ({query_url}): {exc}")
 
-    # Individually verify any remaining tracked open events
     for eid in sorted(open_ids - set(closed_map.keys())):
         try:
             ev = fetch_json(f"{EONET_BASE}/{eid}", timeout=10)
@@ -116,6 +115,7 @@ def reconcile_closed_events(dry_run: bool = False, publish_new_closed: bool = Tr
         for ev in new_closed_payloads:
             eid = ev["id"]
             closed_ts = ev["closed"]
+            rec_id = f"{eid}_{closed_ts}"
             title_sql = (ev.get("title") or eid).replace("'", "''")
             cats = ev.get("categories") or []
             cat_id = (cats[0].get("id") if cats else "unknown").replace("'", "''")
@@ -126,14 +126,10 @@ def reconcile_closed_events(dry_run: bool = False, publish_new_closed: bool = Tr
             lat = float(coords[1]) if (isinstance(coords, list) and len(coords) >= 2) else "NULL"
             mag = geoms[0].get("magnitudeValue") if geoms else None
             mag_sql = float(mag) if mag is not None else "NULL"
-            rec_id = f"{eid}_{closed_ts}"
             sql_lines.append(
                 f"INSERT INTO eonet_events_stream (record_id, event_id, title, category_id, status, event_time_utc, first_seen_utc, closed_time_utc, latitude, longitude, magnitude_value, ingested_at_utc) "
                 f"SELECT '{rec_id}', '{eid}', '{title_sql}', '{cat_id}', 'closed', '{closed_ts}'::timestamptz, '{first_seen}'::timestamptz, '{closed_ts}'::timestamptz, {lat}, {lon}, {mag_sql}, NOW() "
                 f"WHERE NOT EXISTS (SELECT 1 FROM eonet_events_stream WHERE event_id = '{eid}' AND status = 'closed');"
-            ) "
-                f"VALUES ('{eid}', '{title_sql}', '{cat_id}', 'closed', '{first_seen}'::timestamptz, '{closed_ts}'::timestamptz, {lat}, {lon}, {mag_sql}, NOW()) "
-                f"ON CONFLICT (event_id) DO UPDATE SET status = 'closed', closed_time_utc = EXCLUDED.closed_time_utc;"
             )
 
         for eid, closed_ts in closed_map.items():
