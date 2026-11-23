@@ -1,3 +1,5 @@
+seen_record_ids: set[str] = set()
+_seen_loaded = False
 #!/home/ubuntu/Bigdata-NASA-Eonet-Pipeline/venv/bin/python
 import argparse
 import os
@@ -199,6 +201,20 @@ def build_event_payloads(ev: dict, deduplicate: bool = True) -> list[dict]:
     return payloads
 
 
+def _ensure_seen_record_ids_loaded() -> None:
+    global _seen_loaded
+    if _seen_loaded:
+        return
+    _seen_loaded = True
+    try:
+        out = run_psql("SELECT record_id FROM eonet_events_stream WHERE record_id IS NOT NULL;")
+        ids = {line.strip() for line in out.splitlines() if line.strip()}
+        seen_record_ids.update(ids)
+        logger.info("Pre-loaded %d existing record_ids from TimescaleDB for idempotent deduplication.", len(ids))
+    except Exception as exc:
+        logger.warning("Could not pre-load record_ids from TimescaleDB (%s); using in-memory set.", exc)
+
+
 def poll_and_publish(
     producer: KafkaProducer | None,
     status: str = "open",
@@ -206,6 +222,7 @@ def poll_and_publish(
     limit: int = 200,
     dry_run: bool = False,
 ) -> int:
+    _ensure_seen_record_ids_loaded()
     params = {"status": status, "limit": limit}
     if days:
         params["days"] = days
