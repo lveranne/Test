@@ -17,7 +17,7 @@ banner() {
 }
 
 banner "STEP 1/5: Cluster & Distributed Storage Health Check (HDFS + Spark + Kafka)"
-echo -e "${YELLOW}>> Active HDFS Model Artifacts (v1 Baseline, v2 Champion, v3 XGBoost Challenger):${NC}"
+echo -e "${YELLOW}>> Active HDFS Model Artifacts (v1 Champion, v2 Shadow, v3 XGBoost Challenger):${NC}"
 hdfs dfs -ls /models/eonet/ | awk '{print "   " $8 " (" $6 " " $7 ")"}'
 
 echo -e "\n${YELLOW}>> Active Services on Master:${NC}"
@@ -31,16 +31,17 @@ pgrep -af "eonet_stream.py" >/dev/null && echo -e "   [OK] Spark Structured Stre
 banner "STEP 2/5: Live NASA EONET v3 Ingestion & Closed-Event Reconciliation"
 "$VENV_PY" "$REPO_DIR/setup/scripts/ingest_and_sync.py"
 
-banner "STEP 3/5: Distributed Champion (v2 GBT) vs. Challenger (v3 XGBoost) Shadow Scoring"
+banner "STEP 3/5: Distributed Champion (v1 GBT) vs. Shadow (v2 GBT) & Challenger (v3 XGBoost) Shadow Scoring"
 PYSPARK_DRIVER_PYTHON="$VENV_PY" \
 PYSPARK_PYTHON=python3 \
 spark-submit \
-  --master spark://master:7077 \
+  --master yarn \
   --deploy-mode client \
-  --total-executor-cores 2 \
+  --num-executors 2 \
+  --executor-cores 1 \
   --driver-memory 1G \
-  --executor-memory 1536M \
-  --conf spark.executor.memoryOverhead=512M \
+  --executor-memory 1G \
+  --conf spark.executor.memoryOverhead=384M \
   "$REPO_DIR/spark_batch_ml/score_live_stream.py" --champion v1
 
 banner "STEP 4/5: TimescaleDB Multi-Model Shadow Registry & MLOps Lifecycle Audit"
