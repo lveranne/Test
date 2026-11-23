@@ -103,6 +103,11 @@ dashboard = {
             "gridPos": {"x": 0, "y": 0, "w": 6, "h": 6},
             "targets": prom_target("count(node_uname_info)", legend="Nodes", instant=True),
             "options": {
+                "reduceOptions": {
+                    "calcs": ["lastNotNull"],
+                    "fields": "",
+                    "values": False,
+                },
                 "colorMode": "background",
                 "graphMode": "none",
                 "justifyMode": "center",
@@ -131,7 +136,12 @@ dashboard = {
             "datasource": DS_REF,
             "gridPos": {"x": 6, "y": 0, "w": 6, "h": 6},
             "targets": prom_target('100 - (avg(rate(node_cpu_seconds_total{mode="idle"}[2m])) * 100)', legend="CPU %", instant=True),
-            "options": {"showThresholdLabels": False, "showThresholdMarkers": True},
+            "options": {
+                "reduceOptions": {
+                    "calcs": ["lastNotNull"],
+                    "fields": "",
+                    "values": False,
+                },"showThresholdLabels": False, "showThresholdMarkers": True},
             "fieldConfig": {
                 "defaults": {"unit": "percent", "min": 0, "max": 100, "decimals": 1, "thresholds": STD_THRESHOLDS},
                 "overrides": []
@@ -144,7 +154,12 @@ dashboard = {
             "datasource": DS_REF,
             "gridPos": {"x": 12, "y": 0, "w": 6, "h": 6},
             "targets": prom_target("100 * (1 - sum(node_memory_MemAvailable_bytes) / sum(node_memory_MemTotal_bytes))", legend="RAM %", instant=True),
-            "options": {"showThresholdLabels": False, "showThresholdMarkers": True},
+            "options": {
+                "reduceOptions": {
+                    "calcs": ["lastNotNull"],
+                    "fields": "",
+                    "values": False,
+                },"showThresholdLabels": False, "showThresholdMarkers": True},
             "fieldConfig": {
                 "defaults": {"unit": "percent", "min": 0, "max": 100, "decimals": 1, "thresholds": STD_THRESHOLDS},
                 "overrides": []
@@ -157,7 +172,12 @@ dashboard = {
             "datasource": DS_REF,
             "gridPos": {"x": 18, "y": 0, "w": 6, "h": 6},
             "targets": prom_target('100 * (1 - sum(node_filesystem_avail_bytes{mountpoint="/",fstype!="rootfs"}) / sum(node_filesystem_size_bytes{mountpoint="/",fstype!="rootfs"}))', legend="Disk %", instant=True),
-            "options": {"showThresholdLabels": False, "showThresholdMarkers": True},
+            "options": {
+                "reduceOptions": {
+                    "calcs": ["lastNotNull"],
+                    "fields": "",
+                    "values": False,
+                },"showThresholdLabels": False, "showThresholdMarkers": True},
             "fieldConfig": {
                 "defaults": {"unit": "percent", "min": 0, "max": 100, "decimals": 1, "thresholds": STD_THRESHOLDS},
                 "overrides": []
@@ -173,6 +193,11 @@ dashboard = {
             "gridPos": {"x": 0, "y": 6, "w": 12, "h": 8},
             "targets": prom_target('100 - (avg by (instance) (rate(node_cpu_seconds_total{mode="idle"}[2m])) * 100)', legend="{{instance}}"),
             "options": {
+                "reduceOptions": {
+                    "calcs": ["lastNotNull"],
+                    "fields": "",
+                    "values": False,
+                },
                 "legend": {"displayMode": "table", "placement": "bottom", "calcs": ["mean", "max", "lastNotNull"]},
                 "tooltip": {"mode": "multi", "sort": "desc"}
             },
@@ -195,6 +220,11 @@ dashboard = {
             "gridPos": {"x": 12, "y": 6, "w": 12, "h": 8},
             "targets": prom_target("100 * (1 - (node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes))", legend="{{instance}}"),
             "options": {
+                "reduceOptions": {
+                    "calcs": ["lastNotNull"],
+                    "fields": "",
+                    "values": False,
+                },
                 "legend": {"displayMode": "table", "placement": "bottom", "calcs": ["mean", "max", "lastNotNull"]},
                 "tooltip": {"mode": "multi", "sort": "desc"}
             },
@@ -219,6 +249,11 @@ dashboard = {
             "gridPos": {"x": 0, "y": 14, "w": 12, "h": 8},
             "targets": prom_target('100 * (1 - (node_filesystem_avail_bytes{mountpoint="/",fstype!="rootfs"} / node_filesystem_size_bytes{mountpoint="/",fstype!="rootfs"}))', legend="{{instance}}", instant=True),
             "options": {
+                "reduceOptions": {
+                    "calcs": ["lastNotNull"],
+                    "fields": "",
+                    "values": False,
+                },
                 "orientation": "horizontal",
                 "displayMode": "lcd",
                 "valueMode": "color",
@@ -237,6 +272,11 @@ dashboard = {
             "gridPos": {"x": 12, "y": 14, "w": 12, "h": 8},
             "targets": prom_target("sum by (instance) (rate(node_disk_read_bytes_total[2m]) + rate(node_disk_written_bytes_total[2m])) / 1048576", legend="{{instance}}"),
             "options": {
+                "reduceOptions": {
+                    "calcs": ["lastNotNull"],
+                    "fields": "",
+                    "values": False,
+                },
                 "legend": {"displayMode": "table", "placement": "bottom", "calcs": ["mean", "max", "lastNotNull"]},
                 "tooltip": {"mode": "multi", "sort": "desc"}
             },
