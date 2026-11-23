@@ -206,9 +206,22 @@ def _ensure_seen_record_ids_loaded() -> None:
     if _seen_loaded:
         return
     _seen_loaded = True
+
+    host = os.getenv("PGHOST") or os.getenv("TIMESCALE_HOST") or "worker"
+    port = int(os.getenv("PGPORT") or os.getenv("TIMESCALE_PORT") or "5432")
+    dbname = os.getenv("PGDATABASE") or os.getenv("TIMESCALE_DB") or "eonet_db"
+    user = os.getenv("PGUSER") or os.getenv("TIMESCALE_USER") or "eonet_user"
+    password = os.getenv("PGPASSWORD") or os.getenv("TIMESCALE_PASSWORD") or "eonet_pass"
+
     try:
-        out = run_psql("SELECT record_id FROM eonet_events_stream WHERE record_id IS NOT NULL;")
-        ids = {line.strip() for line in out.splitlines() if line.strip()}
+        import psycopg2
+        conn = psycopg2.connect(host=host, port=port, dbname=dbname, user=user, password=password, connect_timeout=5)
+        try:
+            with conn.cursor() as cur:
+                cur.execute("SELECT record_id FROM eonet_events_stream WHERE record_id IS NOT NULL;")
+                ids = {str(row[0]).strip() for row in cur.fetchall() if row and row[0]}
+        finally:
+            conn.close()
         seen_record_ids.update(ids)
         logger.info("Pre-loaded %d existing record_ids from TimescaleDB for idempotent deduplication.", len(ids))
     except Exception as exc:
