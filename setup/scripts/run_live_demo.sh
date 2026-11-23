@@ -33,7 +33,7 @@ banner "STEP 2/5: Live NASA EONET v3 Ingestion & Closed-Event Reconciliation"
 
 banner "STEP 3/5: Distributed Champion (v1 GBT) vs. Shadow (v2 GBT) & Challenger (v3 XGBoost) Shadow Scoring"
 PYSPARK_DRIVER_PYTHON="$VENV_PY" \
-PYSPARK_PYTHON=python3 \
+PYSPARK_PYTHON=/home/ubuntu/Bigdata-NASA-Eonet-Pipeline/venv/bin/python \
 spark-submit \
   --master yarn \
   --deploy-mode client \
