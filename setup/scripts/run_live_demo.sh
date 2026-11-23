@@ -50,8 +50,8 @@ PGPASSWORD=eonet_pass PAGER=cat psql -h worker -U eonet_user -d eonet_db -c "
 SELECT
   model_version AS \"Model Version\",
   CASE model_version
-    WHEN 'v1' THEN 'Baseline (Legacy)'
-    WHEN 'v2' THEN 'GBTRegressor (Active Champion)'
+    WHEN 'v1' THEN 'GBTRegressor (Active Champion)'
+    WHEN 'v2' THEN 'GBTRegressor (Shadow Candidate)'
     WHEN 'v3' THEN 'SparkXGBRegressor (Shadow Challenger)'
   END AS \"Role\",
   COUNT(*) AS \"Tracked Events\",
