@@ -38,7 +38,19 @@ SAFE_ID_RE = re.compile(r"^[A-Za-z0-9_-]+$")
 SAFE_TS_RE = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z$")
 
 # Caches to prevent duplicate messages and respect API rate limits
-seen_record_ids = set()
+
+def load_existing_record_ids() -> set:
+    """Pre-populate seen_record_ids from TimescaleDB so CLI --once and restarts never re-publish unchanged rows."""
+    try:
+        out = run_psql("SELECT record_id FROM eonet_events_stream WHERE record_id IS NOT NULL;")
+        ids = {line.strip() for line in out.splitlines() if line.strip()}
+        logger.info("Pre-loaded %d existing record_ids from TimescaleDB for idempotent deduplication.", len(ids))
+        return ids
+    except Exception as exc:
+        logger.warning("Could not pre-load record_ids from TimescaleDB (%s); falling back to empty set.", exc)
+        return set()
+
+    seen_record_ids = load_existing_record_ids()
 weather_cache = {}
 
 
