@@ -16,6 +16,7 @@ exec /opt/spark/bin/spark-submit \
   --deploy-mode client \
   --driver-memory 768m \
   --executor-memory 1g \
+  --conf spark.executor.memoryOverhead=384m \
   --executor-cores 2 \
   --num-executors 1 \
   --conf spark.yarn.am.memory=512m \
