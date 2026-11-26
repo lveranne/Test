@@ -33,15 +33,15 @@ banner "STEP 2/5: Live NASA EONET v3 Ingestion & Closed-Event Reconciliation"
 
 banner "STEP 3/5: Distributed Champion (v1 GBT) vs. Shadow (v2 GBT) & Challenger (v3 XGBoost) Shadow Scoring"
 PYSPARK_DRIVER_PYTHON="$VENV_PY" \
-PYSPARK_PYTHON=/home/ubuntu/Bigdata-NASA-Eonet-Pipeline/venv/bin/python \
+PYSPARK_PYTHON=python3 \
 spark-submit \
   --master yarn \
   --deploy-mode client \
   --num-executors 2 \
   --executor-cores 1 \
-  --driver-memory 1G \
-  --executor-memory 1G \
-  --conf spark.executor.memoryOverhead=384M \
+  --driver-memory 768m \
+  --executor-memory 768m \
+  --conf spark.executor.memoryOverhead=256m \
   "$REPO_DIR/spark_batch_ml/score_live_stream.py" --champion v1
 
 banner "STEP 4/5: TimescaleDB Multi-Model Shadow Registry & MLOps Lifecycle Audit"

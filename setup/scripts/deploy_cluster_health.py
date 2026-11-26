@@ -52,9 +52,9 @@ def prom_target(expr: str, legend: str = "{{instance}}", format_type: str = "tim
         "editorMode": "code",
         "expr": expr,
         "format": format_type,
-        "instant": instant,
+        "instant": False,
         "legendFormat": legend,
-        "range": not instant,
+        "range": True,
         "refId": "A"
     }]
 

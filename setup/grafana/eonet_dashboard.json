@@ -9,9 +9,9 @@
   ],
   "timezone": "utc",
   "schemaVersion": 39,
-  "refresh": "1m",
+  "refresh": "30s",
   "time": {
-    "from": "now-7d",
+    "from": "now-30d",
     "to": "now"
   },
   "annotations": {
@@ -31,7 +31,7 @@
       {
         "datasource": {
           "type": "grafana-postgresql-datasource",
-          "uid": "cg4t49h6l1y4ge"
+          "uid": "bg4treiy1crnka"
         },
         "enable": true,
         "hide": false,
@@ -40,7 +40,7 @@
         "target": {
           "datasource": {
             "type": "grafana-postgresql-datasource",
-            "uid": "cg4t49h6l1y4ge"
+            "uid": "bg4treiy1crnka"
           },
           "refId": "Anno",
           "editorMode": "code",
@@ -70,7 +70,7 @@
       {
         "datasource": {
           "type": "grafana-postgresql-datasource",
-          "uid": "cg4t49h6l1y4ge"
+          "uid": "bg4treiy1crnka"
         },
         "enable": true,
         "hide": false,
@@ -79,7 +79,7 @@
         "target": {
           "datasource": {
             "type": "grafana-postgresql-datasource",
-            "uid": "cg4t49h6l1y4ge"
+            "uid": "bg4treiy1crnka"
           },
           "refId": "Anno",
           "editorMode": "code",
@@ -109,7 +109,7 @@
       {
         "datasource": {
           "type": "grafana-postgresql-datasource",
-          "uid": "cg4t49h6l1y4ge"
+          "uid": "bg4treiy1crnka"
         },
         "enable": true,
         "hide": false,
@@ -118,7 +118,7 @@
         "target": {
           "datasource": {
             "type": "grafana-postgresql-datasource",
-            "uid": "cg4t49h6l1y4ge"
+            "uid": "bg4treiy1crnka"
           },
           "refId": "Anno",
           "editorMode": "code",
@@ -166,7 +166,7 @@
       "title": "High-Severity (Tier 2) Open Alerts",
       "datasource": {
         "type": "grafana-postgresql-datasource",
-        "uid": "cg4t49h6l1y4ge"
+        "uid": "bg4treiy1crnka"
       },
       "gridPos": {
         "x": 0,
@@ -178,7 +178,7 @@
         {
           "datasource": {
             "type": "grafana-postgresql-datasource",
-            "uid": "cg4t49h6l1y4ge"
+            "uid": "bg4treiy1crnka"
           },
           "editorMode": "code",
           "format": "table",
@@ -221,7 +221,7 @@
       "title": "Active Hazards by Category",
       "datasource": {
         "type": "grafana-postgresql-datasource",
-        "uid": "cg4t49h6l1y4ge"
+        "uid": "bg4treiy1crnka"
       },
       "gridPos": {
         "x": 5,
@@ -233,7 +233,7 @@
         {
           "datasource": {
             "type": "grafana-postgresql-datasource",
-            "uid": "cg4t49h6l1y4ge"
+            "uid": "bg4treiy1crnka"
           },
           "editorMode": "code",
           "format": "table",
@@ -268,7 +268,7 @@
       "title": "Predicted Remaining Duration & Peak Weather",
       "datasource": {
         "type": "grafana-postgresql-datasource",
-        "uid": "cg4t49h6l1y4ge"
+        "uid": "bg4treiy1crnka"
       },
       "gridPos": {
         "x": 12,
@@ -280,7 +280,7 @@
         {
           "datasource": {
             "type": "grafana-postgresql-datasource",
-            "uid": "cg4t49h6l1y4ge"
+            "uid": "bg4treiy1crnka"
           },
           "editorMode": "code",
           "format": "table",
@@ -304,7 +304,7 @@
       "title": "Event Lifecycle Forecast \u2014 Opened, Predicted Close vs. Actual Close",
       "datasource": {
         "type": "grafana-postgresql-datasource",
-        "uid": "cg4t49h6l1y4ge"
+        "uid": "bg4treiy1crnka"
       },
       "gridPos": {
         "x": 0,
@@ -316,12 +316,12 @@
         {
           "datasource": {
             "type": "grafana-postgresql-datasource",
-            "uid": "cg4t49h6l1y4ge"
+            "uid": "bg4treiy1crnka"
           },
           "editorMode": "code",
           "format": "table",
           "rawQuery": true,
-          "rawSql": "WITH lifecycle AS (\n              SELECT event_id, MAX(title) AS title, MAX(category_id) AS category_id,\n                (ARRAY_AGG(status ORDER BY ingested_at_utc DESC))[1] AS current_status,\n                MIN(first_seen_utc) AS opened_utc, MAX(closed_time_utc) AS actual_close_utc\n              FROM eonet_events_stream GROUP BY event_id\n            )\n            SELECT l.event_id AS \"Event ID\", l.title AS \"Hazard Title\", l.category_id AS \"Category\",\n              UPPER(l.current_status) AS \"Status\", l.opened_utc AS \"Opened (UTC)\",\n              p.predicted_duration_hr AS \"Pred. Duration (hr)\",\n              (l.opened_utc + (p.predicted_duration_hr * INTERVAL '1 hour')) AS \"Predicted Close (UTC)\",\n              l.actual_close_utc AS \"Actual Close (UTC)\",\n              CASE WHEN l.actual_close_utc IS NOT NULL THEN\n                ROUND((EXTRACT(EPOCH FROM (l.actual_close_utc - (l.opened_utc + (p.predicted_duration_hr * INTERVAL '1 hour')))) / 3600.0)::numeric, 1)\n              ELSE NULL END AS \"Close Error (hr)\"\n            FROM lifecycle l JOIN eonet_predictions p ON l.event_id = p.event_id\n            ORDER BY CASE WHEN l.current_status = 'open' THEN 0 ELSE 1 END, l.opened_utc DESC LIMIT 50;",
+          "rawSql": "WITH lifecycle AS (\n              SELECT event_id, MAX(title) AS title, MAX(category_id) AS category_id,\n                (ARRAY_AGG(status ORDER BY ingested_at_utc DESC))[1] AS current_status,\n                MIN(first_seen_utc) AS opened_utc, MAX(closed_time_utc) AS actual_close_utc\n              FROM eonet_events_stream GROUP BY event_id\n            )\n            SELECT l.event_id AS \"Event ID\", l.title AS \"Hazard Title\", l.category_id AS \"Category\",\n              UPPER(l.current_status) AS \"Status\", l.opened_utc AS \"Opened (UTC)\",\n              p.predicted_duration_hr AS \"Pred. Duration (hr)\",\n              (l.opened_utc + (p.predicted_duration_hr * INTERVAL '1 hour')) AS \"Predicted Close (UTC)\",\n              l.actual_close_utc AS \"Actual Close (UTC)\",\n              CASE WHEN l.actual_close_utc IS NOT NULL THEN\n                ROUND((EXTRACT(EPOCH FROM (l.actual_close_utc - (l.opened_utc + (p.predicted_duration_hr * INTERVAL '1 hour')))) / 3600.0)::numeric, 1)\n              ELSE NULL END AS \"Close Error (hr)\"\n            FROM lifecycle l JOIN eonet_predictions p ON l.event_id = p.event_id\n            ORDER BY CASE WHEN l.current_status = 'open' THEN 0 ELSE 1 END, l.opened_utc DESC LIMIT 200;",
           "refId": "A"
         }
       ],
@@ -400,7 +400,7 @@
       "title": "Active Hazards \u2014 Geolocation, Severity Tier & Weather Telemetry",
       "datasource": {
         "type": "grafana-postgresql-datasource",
-        "uid": "cg4t49h6l1y4ge"
+        "uid": "bg4treiy1crnka"
       },
       "gridPos": {
         "x": 0,
@@ -412,12 +412,12 @@
         {
           "datasource": {
             "type": "grafana-postgresql-datasource",
-            "uid": "cg4t49h6l1y4ge"
+            "uid": "bg4treiy1crnka"
           },
           "editorMode": "code",
           "format": "table",
           "rawQuery": true,
-          "rawSql": "SELECT DISTINCT ON (e.event_id)\n              e.event_id AS \"Event ID\", e.title AS \"Hazard Title\", e.category_id AS \"Category\",\n              p.severity_label AS \"Severity\", p.predicted_duration_hr AS \"Pred. Duration (hr)\",\n              ROUND(e.latitude::numeric, 3) AS \"Latitude\", ROUND(e.longitude::numeric, 3) AS \"Longitude\",\n              ROUND(e.temp_2m_c::numeric, 1) AS \"Temp (\u00b0C)\", ROUND(e.wind_10m_ms::numeric, 1) AS \"Wind (m/s)\"\n            FROM eonet_events_stream e JOIN eonet_predictions p ON e.event_id = p.event_id\n            WHERE e.status = 'open' ORDER BY e.event_id, e.ingested_at_utc DESC LIMIT 50;",
+          "rawSql": "SELECT DISTINCT ON (e.event_id)\n              e.event_id AS \"Event ID\", e.title AS \"Hazard Title\", e.category_id AS \"Category\",\n              p.severity_label AS \"Severity\", p.predicted_duration_hr AS \"Pred. Duration (hr)\",\n              ROUND(e.latitude::numeric, 3) AS \"Latitude\", ROUND(e.longitude::numeric, 3) AS \"Longitude\",\n              ROUND(e.temp_2m_c::numeric, 1) AS \"Temp (\u00b0C)\", ROUND(e.wind_10m_ms::numeric, 1) AS \"Wind (m/s)\"\n            FROM eonet_events_stream e JOIN eonet_predictions p ON e.event_id = p.event_id\n            WHERE e.status = 'open' ORDER BY e.event_id, e.ingested_at_utc DESC;",
           "refId": "A"
         }
       ],
@@ -448,7 +448,7 @@
       "title": "Kafka Ingestion Rate vs. Spark Processed Rows/sec",
       "datasource": {
         "type": "grafana-postgresql-datasource",
-        "uid": "cg4t49h6l1y4ge"
+        "uid": "bg4treiy1crnka"
       },
       "gridPos": {
         "x": 0,
@@ -460,12 +460,12 @@
         {
           "datasource": {
             "type": "grafana-postgresql-datasource",
-            "uid": "cg4t49h6l1y4ge"
+            "uid": "bg4treiy1crnka"
           },
           "editorMode": "code",
           "format": "time_series",
           "rawQuery": true,
-          "rawSql": "SELECT time_bucket('5 minutes', batch_time_utc) AS time, AVG(input_rows_per_sec) AS \"Kafka Input Rows/sec\", AVG(processed_rows_per_sec) AS \"Spark Processed Rows/sec\" FROM eonet_stream_metrics WHERE $__timeFilter(batch_time_utc) GROUP BY 1 ORDER BY 1;",
+          "rawSql": "SELECT batch_time_utc AS time, input_rows_per_sec AS \"Kafka Input Rows/sec\", processed_rows_per_sec AS \"Spark Processed Rows/sec\" FROM eonet_stream_metrics WHERE $__timeFilter(batch_time_utc) ORDER BY batch_time_utc;",
           "refId": "A"
         }
       ],
@@ -480,7 +480,7 @@
       "title": "Micro-Batch Duration (ms) & Watermark Delay (sec)",
       "datasource": {
         "type": "grafana-postgresql-datasource",
-        "uid": "cg4t49h6l1y4ge"
+        "uid": "bg4treiy1crnka"
       },
       "gridPos": {
         "x": 10,
@@ -492,12 +492,12 @@
         {
           "datasource": {
             "type": "grafana-postgresql-datasource",
-            "uid": "cg4t49h6l1y4ge"
+            "uid": "bg4treiy1crnka"
           },
           "editorMode": "code",
           "format": "time_series",
           "rawQuery": true,
-          "rawSql": "SELECT time_bucket('5 minutes', batch_time_utc) AS time, AVG(batch_duration_ms) AS \"Batch Duration (ms)\", AVG(watermark_delay_sec) AS \"Watermark Delay (sec)\" FROM eonet_stream_metrics WHERE $__timeFilter(batch_time_utc) GROUP BY 1 ORDER BY 1;",
+          "rawSql": "SELECT batch_time_utc AS time, batch_duration_ms AS \"Batch Duration (ms)\", watermark_delay_sec AS \"Watermark Delay (sec)\" FROM eonet_stream_metrics WHERE $__timeFilter(batch_time_utc) ORDER BY batch_time_utc;",
           "refId": "A"
         }
       ],
@@ -512,7 +512,7 @@
       "title": "Deduplicated / Raw Ratio",
       "datasource": {
         "type": "grafana-postgresql-datasource",
-        "uid": "cg4t49h6l1y4ge"
+        "uid": "bg4treiy1crnka"
       },
       "gridPos": {
         "x": 20,
@@ -524,7 +524,7 @@
         {
           "datasource": {
             "type": "grafana-postgresql-datasource",
-            "uid": "cg4t49h6l1y4ge"
+            "uid": "bg4treiy1crnka"
           },
           "editorMode": "code",
           "format": "table",
@@ -570,7 +570,7 @@
       "title": "Predicted vs. Actual Duration by Category (Closed Events)",
       "datasource": {
         "type": "grafana-postgresql-datasource",
-        "uid": "cg4t49h6l1y4ge"
+        "uid": "bg4treiy1crnka"
       },
       "gridPos": {
         "x": 0,
@@ -582,7 +582,7 @@
         {
           "datasource": {
             "type": "grafana-postgresql-datasource",
-            "uid": "cg4t49h6l1y4ge"
+            "uid": "bg4treiy1crnka"
           },
           "editorMode": "code",
           "format": "table",
@@ -602,7 +602,7 @@
       "title": "Rolling 7-Day MAE & RMSE (Hours)",
       "datasource": {
         "type": "grafana-postgresql-datasource",
-        "uid": "cg4t49h6l1y4ge"
+        "uid": "bg4treiy1crnka"
       },
       "gridPos": {
         "x": 8,
@@ -614,7 +614,7 @@
         {
           "datasource": {
             "type": "grafana-postgresql-datasource",
-            "uid": "cg4t49h6l1y4ge"
+            "uid": "bg4treiy1crnka"
           },
           "editorMode": "code",
           "format": "time_series",
@@ -634,7 +634,7 @@
       "title": "Rolling 7-Day Weighted F1-Score (Severity Classifier)",
       "datasource": {
         "type": "grafana-postgresql-datasource",
-        "uid": "cg4t49h6l1y4ge"
+        "uid": "bg4treiy1crnka"
       },
       "gridPos": {
         "x": 16,
@@ -646,7 +646,7 @@
         {
           "datasource": {
             "type": "grafana-postgresql-datasource",
-            "uid": "cg4t49h6l1y4ge"
+            "uid": "bg4treiy1crnka"
           },
           "editorMode": "code",
           "format": "time_series",
@@ -663,17 +663,5 @@
         "overrides": []
       }
     }
-  ],
-  "id": null,
-  "editable": true,
-  "fiscalYearStartMonth": 0,
-  "graphTooltip": 0,
-  "links": [],
-  "liveNow": false,
-  "style": "dark",
-  "templating": {
-    "list": []
-  },
-  "timepicker": {},
-  "weekStart": ""
+  ]
 }

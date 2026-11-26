@@ -362,20 +362,11 @@
           "showDebug": false
         },
         "basemap": {
-          "type": "geojson",
-          "name": "World Countries",
+          "type": "carto",
+          "name": "Dark Matter",
           "config": {
-            "src": "public/gazetteer/countries.geojson",
-            "style": {
-              "color": {
-                "fixed": "#384152"
-              },
-              "opacity": 0.45,
-              "strokeWidth": 1,
-              "strokeColor": {
-                "fixed": "#6E7A8A"
-              }
-            }
+            "theme": "dark",
+            "showLabels": true
           }
         },
         "layers": [
@@ -588,7 +579,7 @@
             "properties": [
               {
                 "id": "custom.width",
-                "value": 125
+                "value": 135
               },
               {
                 "id": "custom.cellOptions",
@@ -612,7 +603,7 @@
                     "type": "value",
                     "options": {
                       "severeStorms": {
-                        "color": "#B877D9",
+                        "color": "#E0E6ED",
                         "index": 1
                       }
                     }
@@ -656,17 +647,12 @@
             "properties": [
               {
                 "id": "custom.width",
-                "value": 95
-              },
-              {
-                "id": "custom.align",
-                "value": "center"
+                "value": 100
               },
               {
                 "id": "custom.cellOptions",
                 "value": {
-                  "type": "color-background",
-                  "mode": "basic"
+                  "type": "pill"
                 }
               },
               {
